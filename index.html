@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f8fc" />
+    <meta
+      name="description"
+      content="Browse and download the files in this repository."
+    />
+    <title>Repository Library</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body {
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      .grain {
+        background-image: radial-gradient(#94a3b8 0.65px, transparent 0.65px);
+        background-size: 15px 15px;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen bg-[#f7f8fc] text-slate-900 antialiased">
+    <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      <div class="grain absolute inset-0 opacity-[0.12]"></div>
+      <div class="absolute -right-32 -top-40 h-[28rem] w-[28rem] rounded-full bg-violet-200/50 blur-3xl"></div>
+      <div class="absolute -left-40 top-[28rem] h-96 w-96 rounded-full bg-cyan-100/70 blur-3xl"></div>
+    </div>
+
+    <main class="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
+      <header class="flex items-center justify-between">
+        <a href="./" class="flex items-center gap-3" aria-label="Repository Library home">
+          <span class="grid h-10 w-10 place-items-center rounded-2xl bg-slate-900 text-white shadow-lg shadow-slate-900/15">
+            <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" aria-hidden="true">
+              <path d="M4.75 5.75A1.75 1.75 0 0 1 6.5 4h11A1.75 1.75 0 0 1 19.25 5.75v12.5A1.75 1.75 0 0 1 17.5 20h-11a1.75 1.75 0 0 1-1.75-1.75V5.75Z" stroke="currentColor" stroke-width="1.5" />
+              <path d="M8 8h8M8 12h8M8 16h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="text-sm font-semibold tracking-tight">Repository Library</span>
+        </a>
+        <span id="repo-label" class="hidden rounded-full border border-white/80 bg-white/70 px-3 py-1.5 text-xs font-medium text-slate-500 shadow-sm sm:inline-flex">
+        Loading repository…
+        </span>
+      </header>
+
+      <section class="pb-10 pt-16 sm:pb-14 sm:pt-24">
+        <p class="mb-5 inline-flex items-center gap-2 rounded-full border border-violet-100 bg-white/80 px-3 py-1.5 text-xs font-semibold text-violet-700 shadow-sm">
+          <span class="h-1.5 w-1.5 rounded-full bg-violet-500"></span>
+          FILE COLLECTION
+        </p>
+        <div class="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+          <div class="max-w-2xl">
+            <h1 class="text-4xl font-semibold tracking-[-0.045em] sm:text-6xl">
+              Everything, <span class="text-violet-600">in its place.</span>
+            </h1>
+            <p class="mt-5 max-w-xl text-base leading-7 text-slate-500 sm:text-lg">
+              Browse the repository by folder. Find what you need, then download it in one click.
+            </p>
+          </div>
+          <div class="flex gap-3">
+            <div class="min-w-28 rounded-2xl border border-white bg-white/80 px-4 py-3 shadow-sm">
+              <p id="file-count" class="text-2xl font-semibold tracking-tight">—</p>
+              <p class="mt-0.5 text-xs text-slate-500">files</p>
+            </div>
+            <div class="min-w-28 rounded-2xl border border-white bg-white/80 px-4 py-3 shadow-sm">
+              <p id="folder-count" class="text-2xl font-semibold tracking-tight">—</p>
+              <p class="mt-0.5 text-xs text-slate-500">folders</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-label="Repository files">
+        <div class="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-lg font-semibold tracking-tight">Your files</h2>
+            <p class="mt-1 text-sm text-slate-500">A clear view of what’s in this repository.</p>
+          </div>
+          <label class="relative block sm:w-72">
+            <svg viewBox="0 0 24 24" fill="none" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.6" />
+              <path d="m16 16 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <input
+              id="search"
+              type="search"
+              placeholder="Search files or folders"
+              class="w-full rounded-xl border border-slate-200/80 bg-white/85 py-3 pl-10 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-violet-300 focus:ring-4 focus:ring-violet-100"
+            />
+          </label>
+        </div>
+
+        <p id="load-status" role="status" class="mb-4 text-sm text-slate-500">Loading files from GitHub…</p>
+        <div id="file-groups" class="space-y-5"></div>
+        <p id="empty-state" class="hidden rounded-2xl border border-dashed border-slate-300 bg-white/60 px-6 py-12 text-center text-sm text-slate-500">
+          No files match that search. Try another name.
+        </p>
+      </section>
+
+      <footer class="mt-12 flex flex-col gap-2 border-t border-slate-200/80 py-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+        <span>Repository Library</span>
+        <span>Browse thoughtfully. Download freely.</span>
+      </footer>
+    </main>
+
+    <div id="preview-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+      <div class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <header class="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
+          <div class="min-w-0">
+            <h2 id="preview-title" class="truncate text-sm font-semibold">Preview</h2>
+            <p id="preview-path" class="mt-1 truncate text-xs text-slate-400"></p>
+          </div>
+          <button id="preview-close" type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" aria-label="Close preview">
+            <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            </svg>
+          </button>
+        </header>
+        <div id="preview-content" class="min-h-64 overflow-auto p-5 sm:p-8"></div>
+      </div>
+    </div>
+
+    <script>
+      const container = document.querySelector("#file-groups");
+      const status = document.querySelector("#load-status");
+      const modal = document.querySelector("#preview-modal");
+      const previewContent = document.querySelector("#preview-content");
+      const owner = "codinesh";
+      const repository = "codinesh.github.io";
+      let activePreviewUrl = null;
+
+      function makeElement(tag, className, text) {
+        const node = document.createElement(tag);
+        node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function formatSize(bytes) {
+        if (bytes < 1024) return `${bytes} B`;
+        const units = ["KB", "MB", "GB"];
+        let size = bytes / 1024;
+        let unit = 0;
+        while (size >= 1024 && unit < units.length - 1) {
+          size /= 1024;
+          unit += 1;
+        }
+        return `${size.toFixed(1)} ${units[unit]}`;
+      }
+
+      function getFileType(path) {
+        const extension = path.split(".").pop().toLowerCase();
+        return extension.length <= 6 ? extension.toUpperCase() : "FILE";
+      }
+
+      function getSitePath(path) {
+        return `./${path.split("/").map(encodeURIComponent).join("/")}`;
+      }
+
+      async function fetchGitHubJson(url) {
+        const response = await fetch(url, {
+          headers: { Accept: "application/vnd.github+json" },
+        });
+        if (!response.ok) {
+          throw new Error(`GitHub returned ${response.status} for ${url}`);
+        }
+        return response.json();
+      }
+
+      async function fetchRepositoryFiles() {
+        const api = `https://api.github.com/repos/${owner}/${repository}`;
+        const repo = await fetchGitHubJson(api);
+        const branch = repo.default_branch;
+        const treeUrl = `${api}/git/trees/${encodeURIComponent(branch)}?recursive=1`;
+        const tree = await fetchGitHubJson(treeUrl);
+        let entries = tree.tree;
+
+        if (tree.truncated) {
+          const root = await fetchGitHubJson(
+            `${api}/git/trees/${encodeURIComponent(branch)}`,
+          );
+          const pending = root.tree
+            .filter((entry) => entry.type === "tree")
+            .map((entry) => ({ sha: entry.sha, path: entry.path }));
+          entries = root.tree.filter((entry) => entry.type === "blob");
+          while (pending.length) {
+            const directory = pending.pop();
+            const subtree = await fetchGitHubJson(
+              `${api}/git/trees/${directory.sha}`,
+            );
+            for (const entry of subtree.tree) {
+              const path = `${directory.path}/${entry.path}`;
+              if (entry.type === "tree") {
+                pending.push({ sha: entry.sha, path });
+              } else if (entry.type === "blob") {
+                entries.push({ ...entry, path });
+              }
+            }
+          }
+        }
+
+        return {
+          branch,
+          files: entries
+            .filter((entry) => entry.type === "blob")
+            .map((entry) => ({
+              path: entry.path,
+              sha: entry.sha,
+              size: entry.size || 0,
+            }))
+            .sort((a, b) => a.path.localeCompare(b.path)),
+        };
+      }
+
+      function makeAction(label, path, className) {
+        const link = makeElement("a", className, label);
+        link.href = getSitePath(path);
+        link.download = "";
+        link.setAttribute("aria-label", `${label} ${path.split("/").pop()}`);
+        return link;
+      }
+
+      function renderFiles(files) {
+        const groups = new Map();
+        for (const file of files) {
+          const parts = file.path.split("/");
+          const folder = parts.length > 1 ? parts.slice(0, -1).join("/") : "Root";
+          if (!groups.has(folder)) groups.set(folder, []);
+          groups.get(folder).push({ ...file, name: parts.at(-1) });
+        }
+
+        document.querySelector("#file-count").textContent = files.length;
+        document.querySelector("#folder-count").textContent = groups.size;
+        container.replaceChildren();
+
+        for (const [folder, entries] of groups) {
+          const section = makeElement(
+            "section",
+            "file-group overflow-hidden rounded-2xl border border-white bg-white/75 shadow-[0_8px_30px_-18px_rgba(15,23,42,0.22)] backdrop-blur",
+          );
+          section.dataset.search =
+            `${folder} ${entries.map((file) => file.name).join(" ")}`.toLowerCase();
+
+          const heading = makeElement(
+            "div",
+            "flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6",
+          );
+          const headingInfo = makeElement("div", "flex min-w-0 items-center gap-3");
+          const folderIcon = makeElement(
+            "span",
+            "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-600",
+          );
+          folderIcon.innerHTML =
+            '<svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" aria-hidden="true"><path d="M3.75 6.75A1.75 1.75 0 0 1 5.5 5h4l2 2h7A1.75 1.75 0 0 1 20.25 8.75v8.5A1.75 1.75 0 0 1 18.5 19h-13a1.75 1.75 0 0 1-1.75-1.75v-10.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+          const folderText = makeElement("div", "min-w-0");
+          folderText.append(
+            makeElement("h3", "truncate text-sm font-semibold", folder),
+            makeElement(
+              "p",
+              "mt-0.5 text-xs text-slate-400",
+              `${entries.length} ${entries.length === 1 ? "file" : "files"}`,
+            ),
+          );
+          headingInfo.append(folderIcon, folderText);
+          heading.append(
+            headingInfo,
+            makeElement(
+              "span",
+              "rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500",
+              folder === "Root" ? "ROOT" : "FOLDER",
+            ),
+          );
+
+          const list = makeElement("ul", "divide-y divide-slate-100/80");
+          for (const file of entries) {
+            const type = getFileType(file.path);
+            const row = makeElement(
+              "li",
+              "flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-slate-50/80 sm:px-6",
+            );
+            const fileLink = makeElement(
+              "a",
+              "flex min-w-0 items-center gap-3.5",
+            );
+            fileLink.href = getSitePath(file.path);
+            fileLink.target = "_blank";
+            fileLink.rel = "noopener";
+            const badge = makeElement(
+              "span",
+              "grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-100 bg-white text-[11px] font-bold text-slate-500 shadow-sm",
+              type.slice(0, 3),
+            );
+            const details = makeElement("span", "min-w-0");
+            details.append(
+              makeElement(
+                "span",
+                "block truncate text-sm font-medium text-slate-800",
+                file.name,
+              ),
+              makeElement(
+                "span",
+                "mt-1 block text-xs text-slate-400",
+                `${type} · ${formatSize(file.size)}`,
+              ),
+            );
+            fileLink.append(badge, details);
+
+            const actions = makeElement("div", "flex shrink-0 items-center gap-2");
+            if (/\.(md|markdown)$/i.test(file.path) || /\.pdf$/i.test(file.path)) {
+              const preview = makeElement(
+                "button",
+                "rounded-lg border border-violet-100 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-700 transition hover:bg-violet-100",
+                "Preview",
+              );
+              preview.type = "button";
+              preview.dataset.preview = file.path;
+              preview.dataset.sha = file.sha;
+              preview.dataset.kind = /\.pdf$/i.test(file.path) ? "pdf" : "markdown";
+              actions.append(preview);
+            }
+
+            const download = makeAction(
+              "Download",
+              file.path,
+              "inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700",
+            );
+            download.setAttribute("aria-label", `Download ${file.name}`);
+            actions.append(download);
+            row.append(fileLink, actions);
+            list.append(row);
+          }
+
+          section.append(heading, list);
+          container.append(section);
+        }
+      }
+
+      function safeUrl(value) {
+        try {
+          const url = new URL(value, window.location.href);
+          return ["http:", "https:", "mailto:"].includes(url.protocol)
+            ? url.href
+            : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function appendInline(parent, text) {
+        const pattern =
+          /(!?\[([^\]]+)\]\(([^)]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|__([^_]+)__|\*([^*]+)\*|_([^_]+)_)/g;
+        let lastIndex = 0;
+        for (const match of text.matchAll(pattern)) {
+          parent.append(document.createTextNode(text.slice(lastIndex, match.index)));
+          const token = match[0];
+          if (token.startsWith("![") || token.startsWith("[")) {
+            const url = safeUrl(match[3]);
+            if (token.startsWith("![") && url) {
+              const image = document.createElement("img");
+              image.src = url;
+              image.alt = match[2];
+              image.loading = "lazy";
+              image.className = "my-4 max-h-96 rounded-xl";
+              parent.append(image);
+            } else if (url) {
+              const link = makeElement("a", "text-violet-700 underline", match[2]);
+              link.href = url;
+              link.rel = "noopener noreferrer";
+              if (url.startsWith("http")) link.target = "_blank";
+              parent.append(link);
+            } else {
+              parent.append(document.createTextNode(match[2]));
+            }
+          } else if (match[4]) {
+            parent.append(
+              makeElement(
+                "code",
+                "rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.9em] text-violet-700",
+                match[4],
+              ),
+            );
+          } else if (match[5] || match[6]) {
+            const strong = makeElement("strong", "font-semibold");
+            appendInline(strong, match[5] || match[6]);
+            parent.append(strong);
+          } else {
+            const emphasis = makeElement("em", "italic");
+            appendInline(emphasis, match[7] || match[8]);
+            parent.append(emphasis);
+          }
+          lastIndex = match.index + token.length;
+        }
+        parent.append(document.createTextNode(text.slice(lastIndex)));
+      }
+
+      function renderMarkdown(source) {
+        const article = makeElement(
+          "article",
+          "space-y-4 text-sm leading-7 text-slate-700",
+        );
+        const lines = source.replace(/\r\n?/g, "\n").split("\n");
+        let paragraph = null;
+        let list = null;
+        let codeLines = null;
+
+        const closeParagraph = () => {
+          paragraph = null;
+        };
+        const closeList = () => {
+          list = null;
+        };
+        const addCodeBlock = () => {
+          const pre = makeElement(
+            "pre",
+            "overflow-x-auto rounded-xl bg-slate-950 p-4 text-sm leading-6 text-slate-100",
+          );
+          pre.append(makeElement("code", "font-mono", codeLines.join("\n")));
+          article.append(pre);
+          codeLines = null;
+        };
+
+        for (const line of lines) {
+          if (codeLines) {
+            if (/^\s*```/.test(line)) {
+              addCodeBlock();
+            } else {
+              codeLines.push(line);
+            }
+            continue;
+          }
+          if (/^\s*```/.test(line)) {
+            closeParagraph();
+            closeList();
+            codeLines = [];
+            continue;
+          }
+          if (!line.trim()) {
+            closeParagraph();
+            closeList();
+            continue;
+          }
+
+          const heading = line.match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);
+          if (heading) {
+            closeParagraph();
+            closeList();
+            const level = heading[1].length;
+            const node = makeElement(
+              `h${level}`,
+              level === 1
+                ? "text-2xl font-semibold tracking-tight text-slate-900"
+                : "text-lg font-semibold tracking-tight text-slate-900",
+            );
+            appendInline(node, heading[2]);
+            article.append(node);
+            continue;
+          }
+          if (/^\s*(---+|\*\*\*+|___+)\s*$/.test(line)) {
+            closeParagraph();
+            closeList();
+            article.append(makeElement("hr", "border-slate-200"));
+            continue;
+          }
+          const listItem = line.match(/^\s*(?:([-*+])|(\d+)\.)\s+(.+)$/);
+          if (listItem) {
+            closeParagraph();
+            const kind = listItem[2] ? "ol" : "ul";
+            if (!list || list.tagName.toLowerCase() !== kind) {
+              list = makeElement(
+                kind,
+                kind === "ol"
+                  ? "ml-6 list-decimal space-y-1"
+                  : "ml-6 list-disc space-y-1",
+              );
+              article.append(list);
+            }
+            const item = makeElement("li", "");
+            appendInline(item, listItem[3]);
+            list.append(item);
+            continue;
+          }
+          const quote = line.match(/^\s*>\s?(.*)$/);
+          if (quote) {
+            closeParagraph();
+            closeList();
+            const blockquote = makeElement(
+              "blockquote",
+              "border-l-2 border-violet-300 pl-4 text-slate-500",
+            );
+            appendInline(blockquote, quote[1]);
+            article.append(blockquote);
+            continue;
+          }
+
+          closeList();
+          if (!paragraph) {
+            paragraph = makeElement("p", "");
+            article.append(paragraph);
+          } else {
+            paragraph.append(document.createElement("br"));
+          }
+          appendInline(paragraph, line);
+        }
+
+        if (codeLines) addCodeBlock();
+        return article;
+      }
+
+      function closePreview() {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+        previewContent.replaceChildren();
+        if (activePreviewUrl) {
+          URL.revokeObjectURL(activePreviewUrl);
+          activePreviewUrl = null;
+        }
+      }
+
+      async function showPreview(button) {
+        const path = button.dataset.preview;
+        const kind = button.dataset.kind;
+        const title = document.querySelector("#preview-title");
+        const pathLabel = document.querySelector("#preview-path");
+        title.textContent = path.split("/").pop();
+        pathLabel.textContent = path;
+        previewContent.replaceChildren(
+          makeElement("p", "text-sm text-slate-500", "Loading preview…"),
+        );
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+
+        try {
+          if (kind === "pdf") {
+            const frame = document.createElement("iframe");
+            frame.className = "h-[70vh] w-full rounded-lg border border-slate-200";
+            frame.title = `PDF preview: ${path}`;
+            frame.src = getSitePath(path);
+            previewContent.replaceChildren(frame);
+            return;
+          }
+
+          const blob = await fetchGitHubJson(
+            `https://api.github.com/repos/${owner}/${repository}/git/blobs/${button.dataset.sha}`,
+          );
+          const binary = atob(blob.content.replace(/\s/g, ""));
+          const bytes = Uint8Array.from(binary, (character) =>
+            character.charCodeAt(0),
+          );
+          const markdown = new TextDecoder().decode(bytes);
+          previewContent.replaceChildren(renderMarkdown(markdown));
+        } catch (error) {
+          console.error("Could not load preview:", error);
+          previewContent.replaceChildren(
+            makeElement(
+              "p",
+              "text-sm text-rose-600",
+              `Preview unavailable: ${error.message}`,
+            ),
+          );
+        }
+      }
+
+      document.querySelector("#search").addEventListener("input", (event) => {
+        const query = event.target.value.trim().toLowerCase();
+        let visibleGroups = 0;
+        for (const group of container.querySelectorAll(".file-group")) {
+          const visible = group.dataset.search.includes(query);
+          group.classList.toggle("hidden", !visible);
+          if (visible) visibleGroups += 1;
+        }
+        document
+          .querySelector("#empty-state")
+          .classList.toggle("hidden", visibleGroups > 0 || !container.childElementCount);
+      });
+
+      container.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-preview]");
+        if (button) showPreview(button);
+      });
+      document.querySelector("#preview-close").addEventListener("click", closePreview);
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) closePreview();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !modal.classList.contains("hidden")) {
+          closePreview();
+        }
+      });
+
+      fetchRepositoryFiles()
+        .then(({ branch, files }) => {
+          renderFiles(files);
+          document.querySelector("#repo-label").textContent =
+            `${owner}/${repository} · ${branch}`;
+          status.textContent = `${files.length} files loaded from the latest ${branch} branch.`;
+          if (!files.length) {
+            document.querySelector("#empty-state").classList.remove("hidden");
+          }
+        })
+        .catch((error) => {
+          console.error("Could not load repository files:", error);
+          status.textContent = `Could not load the repository file list: ${error.message}`;
+          status.classList.add("text-rose-600");
+        });
+    </script>
+  </body>
+</html>
